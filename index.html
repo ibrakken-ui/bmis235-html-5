@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="A personal paycheck budget and savings goal planner.">
 <title>My Money — Budget & Savings</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#20252d;--muted:#6d7683;--line:#e5e8ed;--accent:#315c4b;--accent-soft:#e8f0eb;--danger:#a33d3d;--shadow:0 8px 28px rgba(30,40,35,.06)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -60,8 +61,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
     <div class="total-line"><span>Monthly bills total</span><strong id="billTotal">$0.00</strong></div>
    </article>
    <article class="card">
-    <h2>Bank statement transactions</h2><p class="hint">Export transactions from your bank as a CSV file, then upload it here. You can select more than one CSV.</p>
-    <label class="drop"><span style="font-size:25px">↑</span><strong>Choose bank CSV file(s)</strong><small>Date, Description, and Amount columns work best</small><input id="csvFile" type="file" accept=".csv,text/csv" multiple></label>
+    <h2>Bank statement transactions</h2><p class="hint">Upload bank statements as CSV or PDF files. You can select multiple files at once.</p>
+    <label class="drop"><span style="font-size:25px">↑</span><strong>Choose bank CSV or PDF file(s)</strong><small>Supports standard bank CSV exports and text-based PDF statements</small><input id="statementFile" type="file" accept=".csv,text/csv,.pdf,application/pdf" multiple></label>
     <div id="fileStatus" class="status" aria-live="polite">No statements uploaded yet.</div>
     <div id="txArea" class="hidden" style="margin-top:17px">
      <div class="metrics">
@@ -96,7 +97,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
    </article>
    <article class="card">
     <h2>How this works</h2>
-    <p class="note">1. Add your take-home paycheck and pay schedule.<br>2. Add recurring monthly bills.<br>3. Set the amount you want to save from each paycheck.<br>4. Upload CSV transactions to review where your money has gone.<br>5. Use the available amount as a spending guideline, not as a replacement for checking pending payments.</p>
+    <p class="note">1. Add your take-home paycheck and pay schedule.<br>2. Add recurring monthly bills.<br>3. Set the amount you want to save from each paycheck.<br>4. Upload CSV or PDF statements to review where your money has gone.<br>5. Use the available amount as a spending guideline, not as a replacement for checking pending payments.</p>
    </article>
   </div>
  </div>
@@ -139,19 +140,25 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
  </div>
 </section>
 </main>
-<div class="footer note">Privacy note: this GitHub Pages version processes CSV files locally in your browser. It does not connect to your bank or upload statements to a server. Do not upload bank login details. PDF statement extraction and automatic bank syncing are not included. Your entries are not saved between page refreshes in this starter version.</div>
+<div class="footer note">Privacy note: this version processes CSV and PDF files locally in your browser. It does not connect to your bank or upload statements to a server. Do not upload bank login details. Automatic bank syncing is not included, and your entries are not saved between page refreshes in this starter version.</div>
 </div>
 <script>
 (() => {
+ if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ }
+
  const $ = id => document.getElementById(id);
  const money = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
  const number = id => Math.max(0, Number($(id).value)||0);
  const frequencies = {weekly:52/12,biweekly:26/12,semimonthly:2,monthly:1};
  let transactions = [], saved = 0;
+
  document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.tab));
  }));
+
  function billTotal(){return [...document.querySelectorAll('.bill')].reduce((sum,input)=>sum+Math.max(0,Number(input.value)||0),0)}
  function updateBudget(){
   const pay=number('pay'), perMonth=frequencies[$('frequency').value], bills=billTotal()/perMonth;
@@ -181,6 +188,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
   }
   $('goalMessage').textContent=msg;
  }
+
  $('saveGoal').addEventListener('click',()=>{saved=number('goalCurrent');updateGoal();$('savingPerPay').value=number('goalContribution');updateBudget()});
  $('addDeposit').addEventListener('click',()=>{const amount=number('deposit');if(!amount){$('goalMessage').textContent='Enter a deposit amount first.';return}saved+=amount;$('goalCurrent').value=saved.toFixed(2);$('deposit').value='';updateGoal()});
  ['pay','frequency','savingPerPay','otherPerPay'].forEach(id=>$(id).addEventListener('input',updateBudget));
@@ -188,6 +196,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
  ['goalName','goalAmount','goalContribution','goalDate'].forEach(id=>$(id).addEventListener('input',updateGoal));
  $('goalCurrent').addEventListener('input',()=>{saved=number('goalCurrent');updateGoal()});
  $('calculate').addEventListener('click',updateBudget);
+
  function categorize(description,amount){
   const d=description.toLowerCase();
   if(amount>0)return 'Income';
@@ -200,6 +209,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
   if(/electric|water|internet|utility/.test(d))return 'Utilities';
   return 'Other';
  }
+
  function parseCSV(text){
   const rows=[];let row=[],cell='',quoted=false;
   for(let i=0;i<text.length;i++){const c=text[i];
@@ -221,6 +231,76 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
    const description=r[desc]||'Unknown';return {date:r[date]||'',description,amount:n,category:categorize(description,n)};
   }).filter(Boolean);
  }
+
+ async function parsePDF(file){
+  if(!window.pdfjsLib)throw Error('PDF parser library failed to load. Check your internet connection.');
+  const buffer=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buffer}).promise;
+  const extracted=[];
+  let sectionSign=-1; // Default to expenses unless under a deposits/credits header
+
+  const dateRegex=/^(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+\d{2,4})?)\b/i;
+  const amountRegex=/([+-]?\(?\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}\)?-?)/g;
+
+  for(let p=1;p<=pdf.numPages;p++){
+   const page=await pdf.getPage(p);
+   const content=await page.getTextContent();
+   const rows=[];
+
+   // Group text items into horizontal lines using their vertical Y coordinate
+   for(const item of content.items){
+    const str=item.str.trim();
+    if(!str)continue;
+    const x=item.transform[4];
+    const y=item.transform[5];
+    let line=rows.find(r=>Math.abs(r.y-y)<4);
+    if(!line){line={y,items:[]};rows.push(line)}
+    line.items.push({x,str});
+   }
+
+   // Sort top-to-bottom, then left-to-right
+   rows.sort((a,b)=>b.y-a.y);
+
+   for(const row of rows){
+    row.items.sort((a,b)=>a.x-b.x);
+    const lineText=row.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
+
+    // Detect section headers to determine sign when bank statements omit +/- signs
+    if(/^(deposits|credits|additions|income)\b/i.test(lineText)&&lineText.length<45){sectionSign=1;continue}
+    if(/^(withdrawals|debits|purchases|checks|payments|expenses|fees)\b/i.test(lineText)&&lineText.length<45){sectionSign=-1;continue}
+
+    // Skip summary lines
+    if(/beginning balance|ending balance|opening balance|closing balance|total deposits|total withdrawals|daily balance/i.test(lineText))continue;
+
+    const dateMatch=lineText.match(dateRegex);
+    if(!dateMatch)continue;
+
+    const amounts=[...lineText.matchAll(amountRegex)];
+    if(!amounts.length)continue;
+
+    // If a line has multiple amounts (e.g. Amount + Running Balance), the transaction amount is usually first
+    const rawAmt=amounts[0][1];
+    let isNegative=/^-|\(.*\)|-$/.test(rawAmt.trim());
+    let isPositive=/^\+/.test(rawAmt.trim());
+    let val=Number(rawAmt.replace(/[$,()+\-\s]/g,''));
+    if(!Number.isFinite(val)||val===0)continue;
+
+    if(isNegative)val=-val;
+    else if(!isPositive)val=val*sectionSign;
+
+    const dateStr=dateMatch[1];
+    let desc=lineText.slice(dateMatch[0].length);
+    for(const m of amounts)desc=desc.replace(m[0],'');
+    desc=desc.replace(/\s+/g,' ').trim()||'PDF Transaction';
+
+    extracted.push({date:dateStr,description:desc,amount:val,category:categorize(desc,val)});
+   }
+  }
+
+  if(!extracted.length)throw Error('No readable transactions found. Scanned image-only PDFs are not supported.');
+  return extracted;
+ }
+
  function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function renderTransactions(){
   $('txArea').classList.remove('hidden');
@@ -230,14 +310,26 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
   const groups={};transactions.filter(t=>t.amount<0).forEach(t=>groups[t.category]=(groups[t.category]||0)-t.amount);
   $('categories').innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,total])=>`<div class="category"><span>${esc(name)}</span><strong>${money(total)}</strong></div><div class="progress"><span style="width:${Math.min(100,total/Math.max(expenses,1)*100)}%"></span></div>`).join('')||'<p class="note">No expenses found in these files.</p>';
  }
- $('csvFile').addEventListener('change',async event=>{
+
+ $('statementFile').addEventListener('change',async event=>{
   const files=[...event.target.files];if(!files.length)return;
+  $('fileStatus').textContent='Processing '+files.length+' file(s)...';
   let count=0;const errors=[];
-  for(const file of files){try{const parsed=parseCSV(await file.text());transactions.push(...parsed);count+=parsed.length}catch(error){errors.push(file.name+': '+error.message)}}
+  for(const file of files){
+   try{
+    const isPDF=file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf');
+    const parsed=isPDF?await parsePDF(file):parseCSV(await file.text());
+    transactions.push(...parsed);
+    count+=parsed.length;
+   }catch(error){
+    errors.push(file.name+': '+error.message);
+   }
+  }
   $('fileStatus').textContent=count+' transactions imported from '+files.length+' file(s). '+errors.join(' ');
   if(transactions.length)renderTransactions();event.target.value='';
  });
- $('clearTx').addEventListener('click',()=>{transactions=[];$('txArea').classList.add('hidden');$('fileStatus').textContent='Imported transactions cleared.';$('csvFile').value=''});
+
+ $('clearTx').addEventListener('click',()=>{transactions=[];$('txArea').classList.add('hidden');$('fileStatus').textContent='Imported transactions cleared.';$('statementFile').value=''});
  updateBudget();updateGoal();
 })();
 </script>
