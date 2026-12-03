@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A personal paycheck budget and savings goal planner.">
+<title>My Money — Budget & Savings</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#20252d;--muted:#6d7683;--line:#e5e8ed;--accent:#315c4b;--accent-soft:#e8f0eb;--danger:#a33d3d;--shadow:0 8px 28px rgba(30,40,35,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:1080px;margin:auto;padding:28px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--muted);font-weight:700}.brand{font-size:28px;font-weight:750;letter-spacing:-1px;margin:2px 0}.subtitle{color:var(--muted);font-size:14px}
+.pill{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:30px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}.tab{flex:1;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-weight:650}.tab.active{background:var(--accent-soft);color:var(--accent);border-color:#b8cabe}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:var(--shadow)}h2{font-size:17px;margin:0 0 5px;letter-spacing:-.3px}h3{font-size:14px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);margin:0 0 15px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#4d5662}.field input,.field select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:700}.primary{background:var(--accent);color:#fff}.secondary{background:#f0f2f3;color:var(--ink);border:1px solid var(--line)}.full{width:100%;margin-top:14px}.total-line{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;margin-top:14px;font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;margin:16px 0}.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:25px;font-weight:750;letter-spacing:-.8px;margin-top:2px;overflow-wrap:anywhere}.hero{background:#f0f5f1;border:1px solid #dce8df;border-radius:12px;padding:15px}.hero .metric{font-size:32px;color:var(--accent)}.bar{height:10px;background:#edf0ee;border-radius:20px;overflow:hidden;margin:13px 0 7px}.bar span{display:block;height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .2s}
+.drop{display:block;border:2px dashed #cbd3ce;background:#f8faf8;border-radius:12px;text-align:center;padding:22px;cursor:pointer}.drop:hover{border-color:var(--accent)}.drop strong{display:block}.drop small{color:var(--muted)}.drop input{display:none}.status{font-size:12px;color:var(--muted);margin-top:10px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:650}.category{display:flex;justify-content:space-between;font-size:13px;margin:8px 0}.progress{height:10px;border-radius:20px;background:#edf0ee;overflow:hidden;margin:7px 0 12px}.progress span{display:block;height:100%;background:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.55}.warning{color:var(--danger)}.hidden{display:none!important}.footer{margin-top:18px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.wrap{padding:20px 14px 40px}.card{padding:16px}.metric{font-size:22px}}
+@media(max-width:390px){.fields{grid-template-columns:1fr}.brand{font-size:24px}.pill{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><div class="eyebrow">PERSONAL FINANCE</div><div class="brand">My Money</div><div class="subtitle">Know your numbers. Spend with confidence.</div></div>
+ <div class="pill">PRIVATE BUDGET PLANNER</div>
+</header>
+<nav class="tabs" aria-label="Budget pages">
+ <button class="tab active" data-tab="budget">My Budget</button>
+ <button class="tab" data-tab="savings">Savings Goals</button>
+</nav>
+
+<main>
+<section id="budget" class="page active">
+ <div class="layout">
+  <div class="stack">
+   <article class="card">
+    <h2>Paycheck information</h2><p class="hint">Use your take-home pay — the amount that actually reaches your bank account.</p>
+    <div class="fields">
+     <label class="field">Take-home paycheck ($)<input id="pay" type="number" min="0" step=".01" placeholder="1800"></label>
+     <label class="field">Pay frequency<select id="frequency"><option value="weekly">Weekly</option><option value="biweekly" selected>Every 2 weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></label>
+     <label class="field">Next payday<input id="payday" type="date"></label>
+     <label class="field">Current checking balance ($)<input id="balance" type="number" min="0" step=".01" placeholder="1200"></label>
+    </div>
+   </article>
+   <article class="card">
+    <h2>Monthly bills</h2><p class="hint">Enter the monthly amount for each recurring expense.</p>
+    <div class="fields">
+     <label class="field">Rent / housing ($)<input class="bill" id="rent" type="number" min="0" value="0"></label>
+     <label class="field">Utilities ($)<input class="bill" id="utilities" type="number" min="0" value="0"></label>
+     <label class="field">Phone ($)<input class="bill" id="phone" type="number" min="0" value="0"></label>
+     <label class="field">Subscriptions ($)<input class="bill" id="subscriptions" type="number" min="0" value="0"></label>
+     <label class="field">Transportation ($)<input class="bill" id="transport" type="number" min="0" value="0"></label>
+     <label class="field">Other bills ($)<input class="bill" id="other" type="number" min="0" value="0"></label>
+    </div>
+    <div class="total-line"><span>Monthly bills total</span><strong id="billTotal">$0.00</strong></div>
+   </article>
+   <article class="card">
+    <h2>Bank statement transactions</h2><p class="hint">Export transactions from your bank as a CSV file, then upload it here. You can select more than one CSV.</p>
+    <label class="drop"><span style="font-size:25px">↑</span><strong>Choose bank CSV file(s)</strong><small>Date, Description, and Amount columns work best</small><input id="csvFile" type="file" accept=".csv,text/csv" multiple></label>
+    <div id="fileStatus" class="status" aria-live="polite">No statements uploaded yet.</div>
+    <div id="txArea" class="hidden" style="margin-top:17px">
+     <div class="metrics">
+      <div><div class="metric-label">Total expenses imported</div><div class="metric" id="txExpenses">$0</div></div>
+      <div><div class="metric-label">Total deposits imported</div><div class="metric" id="txIncome">$0</div></div>
+     </div>
+     <h3>Spending by category</h3><div id="categories"></div>
+     <h3 style="margin-top:18px">Transactions</h3>
+     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead><tbody id="txRows"></tbody></table></div>
+     <button class="btn secondary" id="clearTx" style="margin-top:12px">Clear imported transactions</button>
+    </div>
+   </article>
+  </div>
+  <div class="stack">
+   <article class="card">
+    <h2>Your paycheck spending plan</h2><p class="hint">Your suggested allowance after bills and savings.</p>
+    <div class="metrics">
+     <div><div class="metric-label">Income per paycheck</div><div class="metric" id="outPay">$0</div></div>
+     <div><div class="metric-label">Bills to set aside</div><div class="metric" id="outBills">$0</div></div>
+     <div><div class="metric-label">Savings per paycheck</div><div class="metric" id="outSave">$0</div></div>
+     <div><div class="metric-label">Other planned spending</div><div class="metric" id="outOther">$0</div></div>
+    </div>
+    <div class="hero"><div class="metric-label">AVAILABLE TO SPEND PER PAYCHECK</div><div class="metric" id="outSpend">$0.00</div><div class="bar"><span id="budgetBar"></span></div><div class="note" id="budgetMessage">Enter your paycheck and bills to calculate your allowance.</div></div>
+    <div style="margin-top:17px"><div class="metric-label">Suggested weekly spending limit</div><div class="metric" id="outWeekly">$0.00</div></div>
+   </article>
+   <article class="card">
+    <h2>Set your savings aside</h2><p class="hint">Choose how much you want to move into savings from each paycheck.</p>
+    <label class="field">Savings contribution per paycheck ($)<input id="savingPerPay" type="number" min="0" value="0"></label>
+    <label class="field" style="margin-top:12px">Other planned spending per paycheck ($)<input id="otherPerPay" type="number" min="0" value="0"></label>
+    <p class="note" style="margin-top:13px">Your savings goal contribution is included here when you enter it. Keep enough in checking for bills that are due before your next payday.</p>
+    <button class="btn primary full" id="calculate">Update my budget</button>
+   </article>
+   <article class="card">
+    <h2>How this works</h2>
+    <p class="note">1. Add your take-home paycheck and pay schedule.<br>2. Add recurring monthly bills.<br>3. Set the amount you want to save from each paycheck.<br>4. Upload CSV transactions to review where your money has gone.<br>5. Use the available amount as a spending guideline, not as a replacement for checking pending payments.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section id="savings" class="page">
+ <div class="layout">
+  <article class="card">
+   <h2>Create a savings goal</h2><p class="hint">Give your savings a purpose and choose a realistic target.</p>
+   <div class="stack">
+    <label class="field">What are you saving for?<input id="goalName" placeholder="Emergency fund, trip, car..."></label>
+    <div class="fields">
+     <label class="field">Goal amount ($)<input id="goalAmount" type="number" min="0" step=".01" placeholder="5000"></label>
+     <label class="field">Already saved ($)<input id="goalCurrent" type="number" min="0" step=".01" placeholder="500"></label>
+     <label class="field">Target date<input id="goalDate" type="date"></label>
+     <label class="field">Contribution per paycheck ($)<input id="goalContribution" type="number" min="0" step=".01" placeholder="100"></label>
+    </div>
+    <button class="btn primary" id="saveGoal">Update savings goal</button>
+   </div>
+  </article>
+  <div class="stack">
+   <article class="card">
+    <h2 id="goalTitle">Your savings progress</h2>
+    <div class="metric" id="goalRemaining">$0.00</div><div class="metric-label">Still needed to reach your goal</div>
+    <div class="progress"><span id="goalBar" style="width:0"></span></div>
+    <div class="metrics">
+     <div><div class="metric-label">Saved so far</div><strong id="goalSaved">$0</strong></div>
+     <div><div class="metric-label">Goal amount</div><strong id="goalTotal">$0</strong></div>
+     <div><div class="metric-label">Per paycheck</div><strong id="goalPer">$0</strong></div>
+     <div><div class="metric-label">Paychecks remaining</div><strong id="goalPays">—</strong></div>
+    </div>
+    <p class="note" id="goalMessage">Enter a savings goal to get started.</p>
+   </article>
+   <article class="card">
+    <h2>Record a savings deposit</h2><p class="hint">Add money when you transfer it into savings.</p>
+    <label class="field">Deposit amount ($)<input id="deposit" type="number" min=".01" step=".01" placeholder="100"></label>
+    <button class="btn secondary full" id="addDeposit">Add deposit</button>
+   </article>
+  </div>
+ </div>
+</section>
+</main>
+<div class="footer note">Privacy note: this GitHub Pages version processes CSV files locally in your browser. It does not connect to your bank or upload statements to a server. Do not upload bank login details. PDF statement extraction and automatic bank syncing are not included. Your entries are not saved between page refreshes in this starter version.</div>
+</div>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const money = n => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+ const number = id => Math.max(0, Number($(id).value)||0);
+ const frequencies = {weekly:52/12,biweekly:26/12,semimonthly:2,monthly:1};
+ let transactions = [], saved = 0;
+ document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click',()=>{
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.tab));
+ }));
+ function billTotal(){return [...document.querySelectorAll('.bill')].reduce((sum,input)=>sum+Math.max(0,Number(input.value)||0),0)}
+ function updateBudget(){
+  const pay=number('pay'), perMonth=frequencies[$('frequency').value], bills=billTotal()/perMonth;
+  const save=number('savingPerPay'), other=number('otherPerPay'), left=pay-bills-save-other;
+  $('billTotal').textContent=money(billTotal());
+  $('outPay').textContent=money(pay);$('outBills').textContent=money(bills);
+  $('outSave').textContent=money(save);$('outOther').textContent=money(other);
+  $('outSpend').textContent=money(left);$('outSpend').classList.toggle('warning',left<0);
+  $('outWeekly').textContent=money(Math.max(0,left)*perMonth*12/52);
+  $('budgetBar').style.width=(pay?Math.min(100,Math.max(0,(bills+save+other)/pay*100)):0)+'%';
+  $('budgetMessage').textContent=left<0?'Your planned bills, savings, and other spending exceed this paycheck by '+money(-left)+'. Adjust your plan.':'You have '+money(left)+' left for flexible spending from this paycheck.';
+ }
+ function updateGoal(){
+  const target=number('goalAmount'), contribution=number('goalContribution'), remaining=Math.max(0,target-saved);
+  const pct=target?Math.min(100,saved/target*100):0;
+  $('goalTitle').textContent=$('goalName').value.trim()||'Your savings progress';
+  $('goalRemaining').textContent=money(remaining);$('goalSaved').textContent=money(saved);
+  $('goalTotal').textContent=money(target);$('goalPer').textContent=money(contribution);
+  $('goalPays').textContent=contribution?Math.ceil(remaining/contribution):'—';
+  $('goalBar').style.width=pct+'%';
+  let msg=!target?'Enter a savings goal to get started.':remaining===0?'You reached your savings goal — congratulations!':contribution?'At '+money(contribution)+' per paycheck, you need '+Math.ceil(remaining/contribution)+' more paychecks.':'Enter a contribution per paycheck to estimate your timeline.';
+  if($('goalDate').value && target && remaining>0 && contribution){
+   const now=new Date(), deadline=new Date($('goalDate').value+'T12:00:00');
+   const months=Math.max(0,(deadline.getFullYear()-now.getFullYear())*12+deadline.getMonth()-now.getMonth());
+   const needed=Math.ceil(remaining/contribution), available=Math.floor(months*frequencies[$('frequency').value]);
+   msg+=' Based on the target date, '+(needed<=available?'your current plan may get you there.':'you may need to increase your contribution to meet the deadline.');
+  }
+  $('goalMessage').textContent=msg;
+ }
+ $('saveGoal').addEventListener('click',()=>{saved=number('goalCurrent');updateGoal();$('savingPerPay').value=number('goalContribution');updateBudget()});
+ $('addDeposit').addEventListener('click',()=>{const amount=number('deposit');if(!amount){$('goalMessage').textContent='Enter a deposit amount first.';return}saved+=amount;$('goalCurrent').value=saved.toFixed(2);$('deposit').value='';updateGoal()});
+ ['pay','frequency','savingPerPay','otherPerPay'].forEach(id=>$(id).addEventListener('input',updateBudget));
+ document.querySelectorAll('.bill').forEach(input=>input.addEventListener('input',updateBudget));
+ ['goalName','goalAmount','goalContribution','goalDate'].forEach(id=>$(id).addEventListener('input',updateGoal));
+ $('goalCurrent').addEventListener('input',()=>{saved=number('goalCurrent');updateGoal()});
+ $('calculate').addEventListener('click',updateBudget);
+ function categorize(description,amount){
+  const d=description.toLowerCase();
+  if(amount>0)return 'Income';
+  if(/rent|mortgage|property/.test(d))return 'Housing';
+  if(/grocery|market|safeway|trader joe|costco|whole foods/.test(d))return 'Groceries';
+  if(/restaurant|cafe|coffee|doordash|uber eats|food/.test(d))return 'Dining';
+  if(/gas|fuel|uber|lyft|transit|parking/.test(d))return 'Transportation';
+  if(/amazon|target|walmart|shopping|store/.test(d))return 'Shopping';
+  if(/netflix|spotify|subscription|icloud/.test(d))return 'Subscriptions';
+  if(/electric|water|internet|utility/.test(d))return 'Utilities';
+  return 'Other';
+ }
+ function parseCSV(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+   if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++}
+   else if(c==='"')quoted=!quoted;
+   else if(c===','&&!quoted){row.push(cell);cell=''}
+   else if((c==='\n'||c==='\r')&&!quoted){row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';if(c==='\r'&&text[i+1]==='\n')i++}
+   else cell+=c;
+  }
+  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+  if(rows.length<2)return [];
+  const headers=rows.shift().map(v=>v.trim().toLowerCase());
+  const find=patterns=>headers.findIndex(h=>patterns.some(p=>h===p||h.includes(p)));
+  const date=find(['date','transaction date','posting date']),desc=find(['description','merchant','name','payee','memo','transaction']),amount=find(['amount','transaction amount','value']),debit=find(['debit']),credit=find(['credit']);
+  if(date<0||desc<0||(amount<0&&debit<0&&credit<0))throw Error('Could not find the required Date, Description, and Amount columns.');
+  return rows.map(r=>{
+   let raw=amount>=0?r[amount]:(Number((r[credit]||'').replace(/[$,]/g,''))||0)-(Number((r[debit]||'').replace(/[$,]/g,''))||0);
+   raw=String(raw??'').trim();let negative=/^\(.*\)$/.test(raw);let n=Number(raw.replace(/[$,()\s]/g,''));if(!Number.isFinite(n))return null;if(negative)n=-n;
+   const description=r[desc]||'Unknown';return {date:r[date]||'',description,amount:n,category:categorize(description,n)};
+  }).filter(Boolean);
+ }
+ function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function renderTransactions(){
+  $('txArea').classList.remove('hidden');
+  const expenses=transactions.filter(t=>t.amount<0).reduce((s,t)=>s-t.amount,0),income=transactions.filter(t=>t.amount>0).reduce((s,t)=>s+t.amount,0);
+  $('txExpenses').textContent=money(expenses);$('txIncome').textContent=money(income);
+  $('txRows').innerHTML=transactions.slice(-250).reverse().map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.description)}</td><td>${esc(t.category)}</td><td>${t.amount<0?'-':'+'}${money(Math.abs(t.amount))}</td></tr>`).join('');
+  const groups={};transactions.filter(t=>t.amount<0).forEach(t=>groups[t.category]=(groups[t.category]||0)-t.amount);
+  $('categories').innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,total])=>`<div class="category"><span>${esc(name)}</span><strong>${money(total)}</strong></div><div class="progress"><span style="width:${Math.min(100,total/Math.max(expenses,1)*100)}%"></span></div>`).join('')||'<p class="note">No expenses found in these files.</p>';
+ }
+ $('csvFile').addEventListener('change',async event=>{
+  const files=[...event.target.files];if(!files.length)return;
+  let count=0;const errors=[];
+  for(const file of files){try{const parsed=parseCSV(await file.text());transactions.push(...parsed);count+=parsed.length}catch(error){errors.push(file.name+': '+error.message)}}
+  $('fileStatus').textContent=count+' transactions imported from '+files.length+' file(s). '+errors.join(' ');
+  if(transactions.length)renderTransactions();event.target.value='';
+ });
+ $('clearTx').addEventListener('click',()=>{transactions=[];$('txArea').classList.add('hidden');$('fileStatus').textContent='Imported transactions cleared.';$('csvFile').value=''});
+ updateBudget();updateGoal();
+})();
+</script>
+</body>
+</html>
